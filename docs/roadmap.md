@@ -2,10 +2,45 @@
 
 ## Implemented in the current MVP
 
-- Python package and CLI for manifest validation and local file-based analysis.
-- Text, JSON, JSONL, and CSV evidence import with provenance, parse warnings, and credential redaction.
-- Initial deterministic telemetry, MQTT, reconnect, and timestamp checks.
-- JSON/Markdown reports, incident save/replay, rule-status comparison, and project skill installation for Codex, Copilot, and Claude Code.
+### Project setup and validation
+
+- Installable Python 3.11+ package with the `trace-iot` command and `init` command for a starter YAML manifest.
+- `validate` checks schema version, project name/timezone, component IDs, sensor ranges, component links, and telemetry interval settings, with actionable field-oriented errors.
+- Versioned manifest and report JSON Schemas are published under `schemas/`.
+
+### Evidence import and normalization
+
+- `analyze` reads plain text/serial logs, JSON objects/arrays, JSON Lines, and CSV from individual files or directories.
+- Events retain source path and line/record, timestamp quality, source type, component ID when available, normalized attributes, and a stable evidence ID.
+- JSONL parsing keeps valid records when another line is malformed and reports skipped/malformed counts and warnings.
+- Common credential-like fields and inline secret values are redacted in normalized events and reports. Input files are not modified.
+- Input SHA-256 hashes are included in saved analysis metadata.
+
+### Deterministic diagnostics and reports
+
+- Current rules cover MQTT publish failure evidence, repeated connection events, backward source timestamps, telemetry range, constant values, missing/invalid telemetry values, expected sampling gaps, configured rate-of-change, malformed JSON payloads, and configured required MQTT payload fields.
+- Rule results include status, rule/version, parameters, evidence IDs, and limitations. Configured component links also produce exact shared-ID correlations, approximate timestamp-window matches, or explicit insufficient/unmatched outcomes.
+- Reports can be rendered as Markdown for people or JSON for tools and include parsing summaries, findings, evidence index, hypotheses where supported, limitations, and next checks.
+
+### Incidents, verification, and agent workflow
+
+- `analyze --save` stores an offline incident bundle with normalized evidence, hashes, redacted project/configuration, findings, and engine/ruleset versions.
+- `report`, `replay`, and `verify` can render a saved incident, re-run its captured evidence without overwriting the old incident, and compare rule statuses between baseline and post-change incidents.
+- A canonical portable Agent Skill is provided with install targets for Codex, GitHub Copilot, and Claude Code. The skill teaches evidence-first analysis and requires uncertainty and verification to be reported.
+- Example logs/manifests, unit tests, installation guidance, supported-input documentation, architecture notes, and security/privacy guidance are included.
+
+### Quick use
+
+```bash
+python -m pip install -e .
+trace-iot init
+trace-iot validate trace-iot.yaml
+trace-iot analyze --project trace-iot.yaml --input ./logs --format markdown
+trace-iot analyze --project trace-iot.yaml --input ./logs --format json --save
+trace-iot report --incident INC-... --format markdown
+trace-iot replay INC-...
+trace-iot verify --before INC-... --after INC-...
+```
 
 ## Remaining development
 
