@@ -5,7 +5,7 @@
 **Document type:** Product Requirements Document  
 **Version:** 0.1 — Initial product specification  
 **Date:** 27 December 2026  
-**Status:** Draft for technical planning  
+**Status:** Baseline requirements; CLI MVP implementation in progress
 **Owner:** Project initiator / TRACE-IoT maintainers  
 **Primary implementation language:** Python  
 **License:** To be selected before public release (see Open Decisions)  
@@ -1207,7 +1207,7 @@ Do not claim that TRACE-IoT is the first or only system of its kind.
 
 These decisions should be settled before or during Phase 0:
 
-1. **License:** MIT, Apache-2.0, or another license. Consider patent terms and contribution policy before selecting.
+1. **License:** MIT selected for the initial repository release; see `LICENSE`. Revisit only if maintainers identify a concrete need for different patent or contribution terms.
 2. **Package name:** `trace-iot` is provisional; check registry availability.
 3. **Python support:** confirm minimum Python version after dependency review.
 4. **Storage:** decide whether MVP incident storage uses JSON files, SQLite, or both. A simple file bundle is easiest to inspect; SQLite may help indexed incident history.

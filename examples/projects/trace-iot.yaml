@@ -1,0 +1,24 @@
+schema_version: "1.0"
+project:
+  name: sample-iot-project
+  timezone: Asia/Jakarta
+components:
+  - id: node-01
+    type: device
+    platform: esp32
+  - id: soil-01
+    type: sensor
+    connected_to: node-01
+    expected_range:
+      min: 0
+      max: 4095
+  - id: mqtt-broker
+    type: message_broker
+    protocol: mqtt
+links:
+  - from: node-01
+    to: mqtt-broker
+    kind: mqtt_publish
+telemetry:
+  expected_interval_seconds: 30
+  tolerance_seconds: 5

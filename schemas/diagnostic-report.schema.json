@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://trace-iot.dev/schemas/diagnostic-report.schema.json",
+  "title": "TRACE-IoT diagnostic report",
+  "type": "object",
+  "required": ["schema_version", "analysis_status", "engine_version", "ruleset_version", "findings", "evidence"],
+  "properties": {
+    "schema_version": {"const": "1.0"},
+    "analysis_status": {"enum": ["passed", "failed", "inconclusive"]},
+    "engine_version": {"type": "string"},
+    "ruleset_version": {"type": "string"},
+    "findings": {"type": "array", "items": {"type": "object", "required": ["finding_id", "rule_id", "status", "severity", "evidence_refs"], "properties": {"status": {"enum": ["passed", "failed", "inconclusive"]}, "evidence_refs": {"type": "array", "items": {"type": "string"}}}}},
+    "evidence": {"type": "array", "items": {"type": "object", "required": ["event_id", "source_file", "source_line", "timestamp_quality"]}}
+  },
+  "additionalProperties": true
+}
