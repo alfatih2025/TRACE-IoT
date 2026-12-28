@@ -1,7 +1,7 @@
-# Changelog
+# Catatan perubahan
 
-## 0.1.0 — Initial CLI MVP
+## 0.1.0: MVP CLI awal
 
-- Added manifest validation, local text/JSON/JSONL/CSV import, deterministic diagnostics, JSON/Markdown reports, incident save/replay, baseline comparison, and portable skill installation.
-- Added initial examples, schemas, documentation, and unit tests.
-- MCP, live device/service input, REST API, dashboard, and LLM explanations remain planned work.
+- Menambahkan validasi manifest, impor lokal teks/JSON/JSONL/CSV, diagnostik deterministik, laporan JSON/Markdown, penyimpanan dan pemutaran ulang insiden, perbandingan dengan baseline, serta pemasangan skill portabel.
+- Menambahkan contoh awal, skema, dokumentasi, dan tes unit.
+- MCP, input langsung dari perangkat/layanan, REST API, dashboard, dan penjelasan LLM masih direncanakan.

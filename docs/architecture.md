@@ -1,5 +1,5 @@
-# Architecture
+# Arsitektur
 
-The MVP is a Python package with a CLI. `core.py` validates YAML manifests, imports local text/JSON/JSONL/CSV evidence, normalizes events with provenance, redacts credential-like content, runs deterministic checks, and renders Markdown reports. `storage.py` saves and replays offline incident bundles and compares rule statuses. `cli.py` exposes these operations to users and scripts.
+MVP ini berupa paket Python dengan CLI. `core.py` memvalidasi manifest YAML, mengimpor bukti lokal berformat teks/JSON/JSONL/CSV, menormalkan peristiwa beserta asal-usulnya, menyamarkan konten yang menyerupai kredensial, menjalankan pemeriksaan deterministik, dan membuat laporan Markdown. `storage.py` menyimpan serta memutar ulang bundel insiden secara offline dan membandingkan status aturan. `cli.py` menyediakan operasi tersebut untuk pengguna dan skrip.
 
-The engine has no LLM dependency and does not connect to devices or services. MCP and live integrations are deferred. The canonical agent instructions are maintained in `skills/trace-iot/` and copied to host-specific directories by the CLI.
+Engine tidak bergantung pada LLM dan tidak terhubung ke perangkat atau layanan. MCP dan integrasi langsung belum tersedia. Instruksi agent kanonis disimpan di `skills/trace-iot/` dan disalin oleh CLI ke direktori khusus host.

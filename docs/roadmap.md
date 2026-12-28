@@ -1,35 +1,35 @@
-# Roadmap
+# Peta jalan
 
-## Implemented in the current MVP
+## Sudah diterapkan di MVP saat ini
 
-### Project setup and validation
+### Penyiapan dan validasi proyek
 
-- Installable Python 3.11+ package with the `trace-iot` command and `init` command for a starter YAML manifest.
-- `validate` checks schema version, project name/timezone, component IDs, sensor ranges, component links, and telemetry interval settings, with actionable field-oriented errors.
-- Versioned manifest and report JSON Schemas are published under `schemas/`.
+- Paket Python 3.11+ yang dapat dipasang, dengan perintah `trace-iot` dan perintah `init` untuk membuat manifest YAML awal.
+- `validate` memeriksa versi skema, nama/zona waktu proyek, ID komponen, rentang sensor, hubungan antarkomponen, dan pengaturan interval telemetri. Pesan kesalahan mengacu pada field yang perlu diperbaiki.
+- JSON Schema berversi untuk manifest dan laporan tersedia di `schemas/`.
 
-### Evidence import and normalization
+### Impor dan normalisasi bukti
 
-- `analyze` reads plain text/serial logs, JSON objects/arrays, JSON Lines, and CSV from individual files or directories.
-- Events retain source path and line/record, timestamp quality, source type, component ID when available, normalized attributes, and a stable evidence ID.
-- JSONL parsing keeps valid records when another line is malformed and reports skipped/malformed counts and warnings.
-- Common credential-like fields and inline secret values are redacted in normalized events and reports. Input files are not modified.
-- Input SHA-256 hashes are included in saved analysis metadata.
+- `analyze` membaca log teks/serial, objek/array JSON, JSON Lines, dan CSV dari berkas tunggal maupun direktori.
+- Peristiwa mempertahankan jalur dan baris/catatan sumber, kualitas timestamp, jenis sumber, ID komponen jika tersedia, atribut yang dinormalisasi, dan ID bukti yang stabil.
+- Parser JSONL tetap memproses catatan valid jika ada baris lain yang rusak, serta melaporkan jumlah baris yang dilewati/rusak dan peringatannya.
+- Field umum dan nilai inline yang menyerupai kredensial disamarkan pada peristiwa yang dinormalisasi dan laporan. Berkas input tidak diubah.
+- Hash SHA-256 input disertakan dalam metadata analisis yang disimpan.
 
-### Deterministic diagnostics and reports
+### Diagnostik deterministik dan laporan
 
-- Current rules cover MQTT publish failure evidence, repeated connection events, backward source timestamps, telemetry range, constant values, missing/invalid telemetry values, expected sampling gaps, configured rate-of-change, malformed JSON payloads, and configured required MQTT payload fields.
-- Rule results include status, rule/version, parameters, evidence IDs, and limitations. Configured component links also produce exact shared-ID correlations, approximate timestamp-window matches, or explicit insufficient/unmatched outcomes.
-- Reports can be rendered as Markdown for people or JSON for tools and include parsing summaries, findings, evidence index, hypotheses where supported, limitations, and next checks.
+- Aturan saat ini memeriksa bukti kegagalan publish MQTT, peristiwa koneksi berulang, timestamp sumber yang mundur, rentang telemetri, nilai konstan, nilai telemetri yang hilang/tidak valid, jeda sampling yang diharapkan, laju perubahan yang dikonfigurasi, payload JSON yang rusak, dan field payload MQTT wajib yang dikonfigurasi.
+- Hasil aturan memuat status, aturan/versi, parameter, ID bukti, dan batasan. Hubungan antarkomponen yang dikonfigurasi juga menghasilkan korelasi berdasarkan ID yang sama persis, kecocokan perkiraan dalam jendela timestamp, atau hasil yang secara eksplisit menyatakan bukti tidak cukup/tidak cocok.
+- Laporan dapat dibuat dalam Markdown untuk dibaca orang atau JSON untuk tool. Laporan memuat ringkasan parsing, temuan, indeks bukti, hipotesis jika didukung bukti, batasan, dan pemeriksaan lanjutan.
 
-### Incidents, verification, and agent workflow
+### Insiden, verifikasi, dan alur agent
 
-- `analyze --save` stores an offline incident bundle with normalized evidence, hashes, redacted project/configuration, findings, and engine/ruleset versions.
-- `report`, `replay`, and `verify` can render a saved incident, re-run its captured evidence without overwriting the old incident, and compare rule statuses between baseline and post-change incidents.
-- A canonical portable Agent Skill is provided with install targets for Codex, GitHub Copilot, and Claude Code. The skill teaches evidence-first analysis and requires uncertainty and verification to be reported.
-- Example logs/manifests, unit tests, installation guidance, supported-input documentation, architecture notes, and security/privacy guidance are included.
+- `analyze --save` menyimpan bundel insiden offline berisi bukti yang dinormalisasi, hash, proyek/konfigurasi yang disamarkan, temuan, serta versi engine/ruleset.
+- `report`, `replay`, dan `verify` dapat menampilkan insiden tersimpan, menjalankan ulang bukti yang direkam tanpa menimpa insiden lama, dan membandingkan status aturan pada insiden baseline dengan insiden setelah perubahan.
+- Agent Skill portabel kanonis tersedia dengan target pemasangan untuk Codex, GitHub Copilot, dan Claude Code. Skill ini mengarahkan analisis berbasis bukti dan mewajibkan pelaporan ketidakpastian serta verifikasi.
+- Repositori menyertakan contoh log/manifest, tes unit, panduan instalasi, dokumentasi input yang didukung, catatan arsitektur, serta panduan keamanan dan privasi.
 
-### Quick use
+### Penggunaan singkat
 
 ```bash
 python -m pip install -e .
@@ -42,30 +42,30 @@ trace-iot replay INC-...
 trace-iot verify --before INC-... --after INC-...
 ```
 
-## Remaining development
+## Pengembangan selanjutnya
 
-### Core diagnostics and data contracts
+### Diagnostik inti dan kontrak data
 
-- Add explicit configuration-mismatch checks and expected pipeline-event checks across device, broker, backend, and storage evidence.
-- Expand cross-layer correlation around message IDs, topics, timestamp quality, configured component links, and clock uncertainty. Current timestamp-window matches are approximate and do not prove delivery.
-- Validate runtime reports and manifests against the published JSON Schemas, and provide more precise field/line context for YAML validation errors.
-- Add configurable verification acceptance conditions, capture-window checks, and more detailed resolved/persistent/new/inconclusive comparisons.
-- Add complete fixtures and rule tests for malformed payloads, required MQTT fields, invalid telemetry, missing intervals, range boundaries, timezone edge cases, and redaction.
+- Tambahkan pemeriksaan ketidakcocokan konfigurasi secara eksplisit dan pemeriksaan peristiwa pipeline yang diharapkan berdasarkan bukti perangkat, broker, backend, dan penyimpanan.
+- Perluas korelasi lintas lapisan berdasarkan ID pesan, topik, kualitas timestamp, hubungan komponen yang dikonfigurasi, dan ketidakpastian jam. Kecocokan jendela timestamp saat ini hanya perkiraan dan tidak membuktikan pesan terkirim.
+- Validasi laporan runtime dan manifest terhadap JSON Schema yang diterbitkan, serta berikan konteks field/baris yang lebih tepat untuk kesalahan validasi YAML.
+- Tambahkan kondisi penerimaan verifikasi yang dapat dikonfigurasi, pemeriksaan jendela pengambilan data, dan perbandingan status `resolved`/`persistent`/`new`/`inconclusive` yang lebih terperinci.
+- Lengkapi fixture dan tes aturan untuk payload rusak, field MQTT wajib, telemetri tidak valid, interval yang hilang, batas rentang, kasus tepi zona waktu, dan penyamaran.
 
-### Agent compatibility and MCP
+### Kompatibilitas agent dan MCP
 
-- Test skill discovery and CLI execution against pinned Codex, GitHub Copilot, and Claude Code versions; publish the tested compatibility matrix.
-- Implement the optional read-only MCP server after the CLI contract stabilizes, initially using local `stdio` transport and explicit bounded schemas.
-- Add MCP contract tests and document setup, errors, supported hosts, and permissions.
+- Uji penemuan skill dan eksekusi CLI terhadap versi Codex, GitHub Copilot, dan Claude Code yang ditetapkan; terbitkan matriks kompatibilitas yang sudah diuji.
+- Terapkan server MCP hanya-baca opsional setelah kontrak CLI stabil, dimulai dengan transport `stdio` lokal dan skema berbatas yang eksplisit.
+- Tambahkan tes kontrak MCP dan dokumentasikan penyiapan, kesalahan, host yang didukung, serta izinnya.
 
-### Later integrations
+### Integrasi berikutnya
 
-- Add opt-in read-only serial and MQTT live ingestion with clear local permission and data handling behavior.
-- Consider REST API and local dashboard after the offline CLI workflow is proven.
-- Add an optional LLM explanation adapter only after deterministic findings are useful; keep it offline-capable and prevent it from changing rule outcomes.
+- Tambahkan impor langsung serial dan MQTT yang hanya-baca dan harus diaktifkan secara eksplisit, dengan perilaku izin lokal serta penanganan data yang jelas.
+- Pertimbangkan REST API dan dashboard lokal setelah alur CLI offline terbukti berguna.
+- Tambahkan adaptor penjelasan LLM opsional hanya setelah temuan deterministik bermanfaat. Pertahankan dukungan offline dan cegah adaptor mengubah hasil aturan.
 
-### Release quality
+### Kualitas rilis
 
-- Establish the labeled healthy/faulty/inconclusive dataset described by the PRD and measure per-rule false positives and detection results.
-- Benchmark large evidence bundles and document reference hardware and measured performance.
-- Run supported Python/platform CI, review packaging and security behavior, and maintain changelog and compatibility documentation for releases.
+- Siapkan dataset berlabel sehat/rusak/inconclusive seperti yang dijelaskan dalam PRD dan ukur false positive serta hasil deteksi untuk tiap aturan.
+- Benchmark bundel bukti besar dan dokumentasikan hardware acuan serta performa yang terukur.
+- Jalankan CI untuk versi Python/platform yang didukung, tinjau perilaku packaging dan keamanan, serta pelihara catatan perubahan dan dokumentasi kompatibilitas setiap rilis.

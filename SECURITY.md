@@ -1,3 +1,3 @@
-# Security policy
+# Kebijakan keamanan
 
-Do not include real credentials, private telemetry, or production logs in issues or pull requests. For a suspected vulnerability, contact the repository maintainers privately through the contact method published on the repository profile. Include affected versions, reproduction steps, and impact. Avoid publishing exploit details before maintainers can assess and address the issue.
+Jangan menyertakan kredensial asli, telemetri privat, atau log produksi dalam issue maupun pull request. Jika menemukan dugaan kerentanan, hubungi pengelola repositori secara privat melalui metode kontak yang tercantum di profil repositori. Sertakan versi yang terdampak, langkah reproduksi, dan dampaknya. Jangan memublikasikan rincian eksploit sebelum pengelola sempat menilai dan menangani masalah tersebut.

@@ -1,5 +1,5 @@
-# Agent compatibility
+# Kompatibilitas agent
 
-The canonical portable Agent Skill lives at `skills/trace-iot/`. `trace-iot install-skill HOST` copies it into `.agents/skills/trace-iot/` (Codex), `.github/skills/trace-iot/` (Copilot), or `.claude/skills/trace-iot/` (Claude Code) beneath the selected project directory. The installer does not install or configure an agent host.
+Agent Skill portabel kanonis berada di `skills/trace-iot/`. Perintah `trace-iot install-skill HOST` menyalinnya ke `.agents/skills/trace-iot/` (Codex), `.github/skills/trace-iot/` (Copilot), atau `.claude/skills/trace-iot/` (Claude Code) di dalam direktori proyek yang dipilih. Installer tidak memasang atau mengonfigurasi host agent.
 
-Discovery is host/version dependent. CLI execution requires the host to have shell access, Python environment access, and permission to read the project evidence. This repository has not yet established a tested host-version matrix. MCP integration is not implemented in this MVP.
+Penemuan skill bergantung pada host dan versinya. Untuk menjalankan CLI, host harus memiliki akses shell dan lingkungan Python, serta izin membaca bukti proyek. Repositori ini belum memiliki matriks host-versi yang sudah diuji. Integrasi MCP belum diterapkan di MVP ini.

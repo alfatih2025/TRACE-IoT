@@ -1,5 +1,5 @@
-# Installation
+# Instalasi
 
-Requires Python 3.11+. From a checkout, create and activate a virtual environment and run `python -m pip install -e .`. This installs the `trace-iot` command. PyYAML is the only core runtime dependency. The optional `mcp` extra is reserved for a future MCP server and currently does not provide MCP commands.
+TRACE-IoT memerlukan Python 3.11 atau lebih baru. Dari checkout, buat dan aktifkan virtual environment, lalu jalankan `python -m pip install -e .`. Perintah ini memasang CLI `trace-iot`. PyYAML adalah satu-satunya dependensi runtime inti. Extra opsional `mcp` disediakan untuk server MCP mendatang dan saat ini belum menyediakan perintah MCP.
 
-Run `trace-iot --help` for the stable CLI. For project skill installation, run `trace-iot install-skill codex|copilot|claude --project PATH`.
+Jalankan `trace-iot --help` untuk melihat CLI yang tersedia. Untuk memasang skill ke proyek, jalankan `trace-iot install-skill codex|copilot|claude --project PATH`.

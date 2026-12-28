@@ -1,5 +1,5 @@
-# Incidents and replay
+# Insiden dan pemutaran ulang
 
-`trace-iot analyze --save` stores an incident under `.trace-iot/incidents/INC-.../incident.json`. The bundle records normalized evidence, input hashes, parse warnings, redacted manifest/configuration, report findings, and engine/ruleset versions. Keep the original inputs if exact archival fidelity is needed; normalized source records are retained but are not a byte-for-byte archive of source files.
+`trace-iot analyze --save` menyimpan insiden di `.trace-iot/incidents/INC-.../incident.json`. Bundel mencatat bukti yang dinormalisasi, hash input, peringatan parsing, manifest/konfigurasi yang sudah disamarkan, temuan laporan, serta versi engine/ruleset. Simpan input asli jika Anda memerlukan arsip yang sama persis; catatan sumber yang dinormalisasi tetap tersimpan, tetapi tidak identik byte demi byte dengan berkas sumber.
 
-`trace-iot replay INC-ID` reruns the saved normalized evidence offline with its captured manifest and analysis configuration and writes a new incident. It does not overwrite the original. `trace-iot verify --before INC-ID --after INC-ID` compares rule outcomes. Current verification has no user-defined acceptance DSL and cannot establish a physical repair.
+`trace-iot replay INC-ID` menjalankan kembali bukti yang sudah dinormalisasi secara offline dengan manifest dan konfigurasi analisis yang tersimpan, lalu membuat insiden baru. Perintah ini tidak menimpa insiden lama. `trace-iot verify --before INC-ID --after INC-ID` membandingkan hasil aturan. Fitur verifikasi saat ini belum menyediakan DSL penerimaan yang ditentukan pengguna dan tidak dapat memastikan perbaikan fisik berhasil.

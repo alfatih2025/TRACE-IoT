@@ -1,5 +1,5 @@
-# Contributing
+# Berkontribusi
 
-Contributions should preserve local-first operation, evidence provenance, deterministic core behavior, and explicit uncertainty. Do not add a diagnostic rule without documenting required evidence, parameters, false-positive limits, and a representative test case. Treat all imported content as untrusted data and redact credentials in reports.
+Kontribusi harus mempertahankan cara kerja lokal, asal-usul bukti, perilaku inti yang deterministik, dan ketidakpastian yang dinyatakan dengan jelas. Jangan menambahkan aturan diagnostik tanpa mendokumentasikan bukti yang dibutuhkan, parameter, batas false positive, dan contoh kasus uji. Perlakukan semua konten yang diimpor sebagai data tidak tepercaya dan samarkan kredensial dalam laporan.
 
-Run `python -m unittest discover -s tests -v`, `python -m compileall -q src`, and `git diff --check` before submitting a change. Keep the canonical agent skill in `skills/trace-iot/`; host installations are generated copies.
+Sebelum mengajukan perubahan, jalankan `python -m unittest discover -s tests -v`, `python -m compileall -q src`, dan `git diff --check`. Simpan Agent Skill kanonis di `skills/trace-iot/`; salinan untuk tiap host dibuat oleh installer.

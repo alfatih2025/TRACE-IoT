@@ -1,18 +1,19 @@
-# Diagnostic rules
+# Aturan diagnostik
 
-Rules are deterministic and versioned in reports. Thresholds are configuration, not universal truths.
+Aturan bersifat deterministik dan versinya dicatat dalam laporan. Ambang batas adalah konfigurasi, bukan nilai yang berlaku universal.
 
-| Rule | Check | Limitation |
+| Aturan | Pemeriksaan | Batasan |
 |---|---|---|
-| `mqtt.publish_failure_seen` | Recognizes MQTT publish failure/error/timeout records | No failure in supplied logs does not prove delivery |
-| `network.reconnect_pattern` | Counts disconnect/reconnect wording; default threshold 3, configurable with `--reconnect-threshold` | Depends on wording and capture duration |
-| `time.timestamp_order_conflict` | Detects backward source timestamps | Does not validate clock synchronization |
-| `telemetry.value_out_of_range` | Checks sensor readings against manifest `expected_range` | Range must be user supplied; abnormal value does not prove sensor failure |
-| `telemetry.constant_value` | Detects at least 5 identical readings; configurable with `--constant-min-samples` | Stable values can be legitimate |
-| `telemetry.missing_interval` | Detects gaps above manifest `expected_interval_seconds` plus `tolerance_seconds` | Capture boundaries are unknown |
-| `telemetry.invalid_value` | Detects absent or non-numeric measurement values | Numeric strings are normalized when possible |
-| `telemetry.rate_of_change` | Compares adjacent time-stamped readings with manifest `max_rate_of_change` | Requires compatible units and timestamps |
-| `mqtt.malformed_payload` | Checks a string `payload` field for JSON syntax | Does not validate arbitrary payload schemas |
-| `mqtt.required_field_missing` | Checks configured `telemetry.required_fields` in JSON payloads | Checks field presence only |
+| Aturan | Pemeriksaan | Batasan |
+| `mqtt.publish_failure_seen` | Mengenali catatan kegagalan/error/timeout saat publish MQTT | Tidak adanya kegagalan di log yang diberikan tidak membuktikan pesan berhasil terkirim |
+| `network.reconnect_pattern` | Menghitung teks disconnect/reconnect; ambang bawaan 3 dan dapat diubah dengan `--reconnect-threshold` | Hasil bergantung pada pilihan kata dan durasi pengambilan data |
+| `time.timestamp_order_conflict` | Mendeteksi timestamp sumber yang bergerak mundur | Tidak memvalidasi sinkronisasi jam |
+| `telemetry.value_out_of_range` | Membandingkan pembacaan sensor dengan `expected_range` di manifest | Pengguna harus memberikan rentang; nilai tidak normal tidak membuktikan sensor rusak |
+| `telemetry.constant_value` | Mendeteksi setidaknya 5 pembacaan identik; dapat diubah dengan `--constant-min-samples` | Nilai stabil bisa saja wajar |
+| `telemetry.missing_interval` | Mendeteksi jeda yang melebihi `expected_interval_seconds` ditambah `tolerance_seconds` di manifest | Batas awal dan akhir pengambilan data tidak diketahui |
+| `telemetry.invalid_value` | Mendeteksi nilai pengukuran yang hilang atau bukan numerik | String numerik dinormalisasi jika memungkinkan |
+| `telemetry.rate_of_change` | Membandingkan pembacaan bertimestamp yang berurutan dengan `max_rate_of_change` di manifest | Memerlukan satuan dan timestamp yang dapat dibandingkan |
+| `mqtt.malformed_payload` | Memeriksa sintaks JSON pada field string `payload` | Tidak memvalidasi skema payload sembarang |
+| `mqtt.required_field_missing` | Memeriksa `telemetry.required_fields` yang dikonfigurasi pada payload JSON | Hanya memeriksa keberadaan field |
 
-Configuration mismatch detection and richer acceptance criteria remain planned. Reports preserve inconclusive outcomes when a check lacks applicable evidence.
+Deteksi ketidakcocokan konfigurasi dan kriteria penerimaan yang lebih lengkap masih direncanakan. Laporan mempertahankan status `inconclusive` jika bukti yang sesuai tidak tersedia.

@@ -1,13 +1,13 @@
 # Workflow reference
 
-## Interpreting status
+## Menafsirkan status
 
-- `passed`: the check ran and did not observe its configured failure condition in supplied evidence.
-- `failed`: the check observed its configured condition; this is evidence of a symptom, not proof of root cause.
-- `inconclusive`: required data was absent or too limited to evaluate the condition.
+- `passed`: pemeriksaan berjalan dan tidak menemukan kondisi kegagalan yang dikonfigurasi dalam bukti yang diberikan.
+- `failed`: pemeriksaan menemukan kondisi yang dikonfigurasi. Ini merupakan bukti gejala, bukan bukti akar masalah.
+- `inconclusive`: data yang dibutuhkan tidak tersedia atau terlalu terbatas untuk mengevaluasi kondisi.
 
-Always report the rule parameters and limitations. A hypothesis is a possibility supported by findings, not a calibrated probability. Missing evidence is not evidence that an event did not happen.
+Selalu laporkan parameter aturan dan batasannya. Hipotesis adalah kemungkinan yang didukung oleh temuan, bukan probabilitas yang telah dikalibrasi. Tidak adanya bukti bukan bukti bahwa suatu peristiwa tidak terjadi.
 
-## Safe commands
+## Perintah yang aman
 
-All current commands are local and read-only with respect to evidence and devices. `init`, `analyze --save`, `replay`, and `install-skill` write files; explain their target paths when relevant. Never take a device-side action based only on a report.
+Semua perintah saat ini berjalan lokal dan hanya-baca terhadap bukti maupun perangkat. `init`, `analyze --save`, `replay`, dan `install-skill` menulis berkas; jelaskan jalur tujuan jika relevan. Jangan melakukan tindakan pada perangkat hanya berdasarkan laporan.

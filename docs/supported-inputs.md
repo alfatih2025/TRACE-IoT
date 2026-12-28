@@ -1,12 +1,12 @@
-# Supported evidence inputs
+# Format bukti yang didukung
 
-| Format | Behavior | Provenance |
+| Format | Perilaku | Asal data |
 |---|---|---|
-| `.txt`, `.log`, other text | One nonblank line per event; recognizes ISO-like timestamps and common error/reconnect wording | File and line |
-| `.jsonl` | One JSON value per nonblank line; malformed lines become warnings while valid lines remain | File and line |
-| `.json` | Root object, object with `events` array, or root array | File and record index |
-| `.csv` | Header row required; common timestamp, component/device, severity, and measurement fields are normalized | File and data-row number |
+| `.txt`, `.log`, teks lain | Satu peristiwa per baris yang tidak kosong; mengenali timestamp mirip ISO dan istilah error/reconnect umum | Berkas dan baris |
+| `.jsonl` | Satu nilai JSON per baris yang tidak kosong; baris rusak menjadi peringatan, sedangkan baris valid tetap diproses | Berkas dan baris |
+| `.json` | Objek utama, objek dengan array `events`, atau array utama | Berkas dan indeks catatan |
+| `.csv` | Memerlukan baris header; field timestamp, komponen/perangkat, tingkat keparahan, dan pengukuran umum dinormalisasi | Berkas dan nomor baris data |
 
-Timestamp fields may be named `timestamp`, `time`, or `ts`. Naive timestamps use the manifest project timezone when configured; otherwise UTC is used and marked inferred. Accepted CSV/JSON time-series measurement names are `value`, `reading`, and `measurement`. For cross-source correlation, include stable component and message identifiers. Current MVP rules do not claim that approximate timestamp proximity proves message delivery.
+Field timestamp dapat bernama `timestamp`, `time`, atau `ts`. Timestamp tanpa zona waktu menggunakan zona waktu proyek dari manifest jika tersedia; jika tidak, UTC digunakan dan ditandai sebagai hasil inferensi. Nama pengukuran deret waktu CSV/JSON yang diterima adalah `value`, `reading`, dan `measurement`. Untuk mengorelasikan sumber yang berbeda, sertakan pengenal komponen dan pesan yang stabil. Aturan MVP saat ini tidak menganggap kedekatan timestamp perkiraan sebagai bukti bahwa pesan terkirim.
 
-Malformed input is reported in parse warnings and excluded from normalized events. Reports redact common credential-like keys and values. Keep originals securely because normalized incident evidence is an analysis artifact, not a complete archival system.
+Input yang rusak dicatat dalam peringatan parsing dan tidak dimasukkan ke peristiwa yang dinormalisasi. Laporan menyamarkan kunci dan nilai umum yang menyerupai kredensial. Simpan berkas asli dengan aman karena bukti insiden yang dinormalisasi adalah artefak analisis, bukan sistem arsip lengkap.

@@ -1,3 +1,3 @@
-# MCP server status
+# Status server MCP
 
-The MCP server is not implemented in the current CLI MVP. The `mcp` package extra is reserved for the post-MVP integration described in the PRD. No MCP tools or transports are currently exposed. The local CLI remains the supported interface.
+Server MCP belum diterapkan di MVP CLI saat ini. Extra paket `mcp` disediakan untuk integrasi setelah MVP seperti yang dijelaskan dalam PRD. Saat ini belum ada tool atau transport MCP yang tersedia. CLI lokal tetap menjadi antarmuka yang didukung.
