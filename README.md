@@ -172,4 +172,4 @@ python -m compileall -q src
 git diff --check
 ```
 
-Lihat [arsitektur](docs/architecture.md), [instalasi](docs/installation.md), [keamanan dan privasi](docs/security-and-privacy.md), [pemutaran ulang insiden](docs/incident-replay.md), dan [PRD TRACE-IoT v0.1](TRACE-IoT_PRD_v0.1.md).
+Lihat [arsitektur](docs/architecture.md), [instalasi](docs/installation.md), [keamanan dan privasi](docs/security-and-privacy.md), [pemutaran ulang insiden](docs/incident-replay.md).
