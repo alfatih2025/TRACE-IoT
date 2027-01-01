@@ -15,5 +15,6 @@ Aturan bersifat deterministik dan versinya dicatat dalam laporan. Ambang batas a
 | `telemetry.rate_of_change` | Membandingkan pembacaan bertimestamp yang berurutan dengan `max_rate_of_change` di manifest | Memerlukan satuan dan timestamp yang dapat dibandingkan |
 | `mqtt.malformed_payload` | Memeriksa sintaks JSON pada field string `payload` | Tidak memvalidasi skema payload sembarang |
 | `mqtt.required_field_missing` | Memeriksa `telemetry.required_fields` yang dikonfigurasi pada payload JSON | Hanya memeriksa keberadaan field |
+| `ai.telemetry_anomaly` | Membandingkan nilai numerik dengan baseline sehat robust per sensor yang dilatih secara lokal | Memerlukan artefak model dan sensor yang dikenal; anomali adalah sinyal investigasi, bukan bukti kegagalan perangkat |
 
 Deteksi ketidakcocokan konfigurasi dan kriteria penerimaan yang lebih lengkap masih direncanakan. Laporan mempertahankan status `inconclusive` jika bukti yang sesuai tidak tersedia.

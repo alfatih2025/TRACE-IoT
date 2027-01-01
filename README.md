@@ -11,6 +11,7 @@ TRACE-IoT adalah perangkat bantu Python lokal untuk menyelidiki masalah IoT dari
 - Impor lokal log teks/serial, objek dan array JSON, JSON Lines, serta CSV. Direktori dipindai secara rekursif untuk mencari ekstensi berkas yang didukung.
 - Normalisasi bukti dengan jalur sumber dan nomor baris/catatan, kualitas timestamp, ID peristiwa, hash input, peringatan parsing, dan penyamaran nilai yang menyerupai kredensial.
 - Aturan deterministik untuk kegagalan publish MQTT, peristiwa koneksi berulang, timestamp yang mundur, rentang telemetri, pembacaan konstan, nilai tidak valid, jeda sampling, laju perubahan yang dikonfigurasi, payload JSON yang tidak valid, dan field payload wajib yang dikonfigurasi.
+- Model anomali lokal opsional yang mempelajari baseline robust per sensor dari data sehat dan mengaitkan hasilnya ke bukti sumber.
 - Korelasi hubungan antarkomponen memakai ID yang sama atau jendela timestamp perkiraan yang diberi label secara jelas.
 - Laporan JSON dan Markdown yang memuat status, referensi bukti, parameter, batasan, dan pemeriksaan lanjutan yang disarankan.
 - Penyimpanan insiden secara offline, pembuatan ulang laporan, pemutaran ulang, serta perbandingan status aturan sebelum dan sesudah perubahan.
@@ -60,14 +61,31 @@ trace-iot analyze --project examples/projects/trace-iot.yaml --input examples/lo
 ```text
 trace-iot init [--path PATH]
 trace-iot validate MANIFEST
+trace-iot train-model --input PATH [PATH ...] [--project MANIFEST]
+                       [--output PATH] [--min-samples N] [--threshold N]
 trace-iot analyze --input PATH [PATH ...] [--project MANIFEST]
                     [--format markdown|json] [--output PATH] [--save]
+                    [--model PATH]
                     [--constant-min-samples N] [--reconnect-threshold N]
 trace-iot report --incident INCIDENT_ID [--format markdown|json] [--output PATH]
 trace-iot replay INCIDENT_ID [--format markdown|json]
 trace-iot verify --before INCIDENT_ID --after INCIDENT_ID [--output PATH]
 trace-iot install-skill codex|copilot|claude [--project PATH]
 ```
+
+## Model anomali opsional
+
+Model awal TRACE-IoT adalah baseline robust lokal per sensor. Latih model menggunakan rekaman yang diketahui berasal dari kondisi normal; data pelatihan harus mencakup variasi operasi sehat yang relevan. Setiap sensor memerlukan setidaknya 8 pembacaan numerik secara default.
+
+```bash
+# Latih dari data normal; contoh model tidak ditimpa jika sudah ada.
+trace-iot train-model --project trace-iot.yaml --input ./data/normal --output ./models/normal.json
+
+# Terapkan baseline ke bukti baru.
+trace-iot analyze --project trace-iot.yaml --input ./data/incident --model ./models/normal.json --format markdown
+```
+
+Model memakai median dan skala MAD (dengan IQR sebagai fallback) untuk menghitung skor robust. Ambang bawaan adalah 3.5. Temuan `ai.telemetry_anomaly` menyertakan sensor, versi model, jumlah sampel, skor maksimum, dan ID peristiwa terkait. `train-model` tidak menyimpan rekaman mentah di artefak model. Model hanya bisa menilai sensor yang ada di baseline; skala dan ambang perlu dievaluasi dengan data proyek. Skor anomali menunjukkan pembacaan yang perlu ditinjau, bukan bukti kerusakan. Fitur ini berjalan di host Python dan belum melakukan inferensi di microcontroller.
 
 Perintah `analyze` memerlukan setidaknya satu `--input`. Manifest proyek bersifat opsional. Tanpa manifest, rentang dan interval khusus proyek tidak diketahui sehingga aturan yang memerlukan nilai tersebut bisa berstatus `inconclusive`. Opsi `--output` menulis laporan ke berkas. Opsi `--save` menyimpan bundel insiden di `.trace-iot/incidents/`. Perintah `replay` membuat insiden baru dan mempertahankan insiden sebelumnya. Perintah `verify` menulis JSON ke standard output kecuali opsi `--output` digunakan.
 

@@ -20,7 +20,7 @@ def read_incident(incident_id: str, root: Path|None=None) -> dict:
     return json.loads(file.read_text(encoding="utf-8"))
 def replay(incident_id: str, root: Path|None=None) -> dict:
     old=read_incident(incident_id,root)
-    result=analyze(old.get("manifest"),old.get("evidence",[]),old.get("inputs",[]),old.get("parse_warnings",[]),old.get("analysis_config",{}))
+    result=analyze(old.get("manifest"),old.get("evidence",[]),old.get("inputs",[]),old.get("parse_warnings",[]),old.get("analysis_config",{}),old.get("ai_model"))
     result["replayed_from"]=old["incident_id"]
     return save_incident(result,root)
 def verify(before: dict, after: dict) -> dict:

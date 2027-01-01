@@ -21,6 +21,7 @@
 - Aturan saat ini memeriksa bukti kegagalan publish MQTT, peristiwa koneksi berulang, timestamp sumber yang mundur, rentang telemetri, nilai konstan, nilai telemetri yang hilang/tidak valid, jeda sampling yang diharapkan, laju perubahan yang dikonfigurasi, payload JSON yang rusak, dan field payload MQTT wajib yang dikonfigurasi.
 - Hasil aturan memuat status, aturan/versi, parameter, ID bukti, dan batasan. Hubungan antarkomponen yang dikonfigurasi juga menghasilkan korelasi berdasarkan ID yang sama persis, kecocokan perkiraan dalam jendela timestamp, atau hasil yang secara eksplisit menyatakan bukti tidak cukup/tidak cocok.
 - Laporan dapat dibuat dalam Markdown untuk dibaca orang atau JSON untuk tool. Laporan memuat ringkasan parsing, temuan, indeks bukti, hipotesis jika didukung bukti, batasan, dan pemeriksaan lanjutan.
+- Model anomali baseline robust opsional dapat dilatih dari data sehat dan digunakan pada analisis berikutnya. Artefak menyimpan statistik per sensor, tanpa rekaman mentah.
 
 ### Insiden, verifikasi, dan alur agent
 
@@ -62,7 +63,8 @@ trace-iot verify --before INC-... --after INC-...
 
 - Tambahkan impor langsung serial dan MQTT yang hanya-baca dan harus diaktifkan secara eksplisit, dengan perilaku izin lokal serta penanganan data yang jelas.
 - Pertimbangkan REST API dan dashboard lokal setelah alur CLI offline terbukti berguna.
-- Tambahkan adaptor penjelasan LLM opsional hanya setelah temuan deterministik bermanfaat. Pertahankan dukungan offline dan cegah adaptor mengubah hasil aturan.
+- Evaluasi model baseline anomali dengan data IoT berlabel, ukur false positive per sensor/kondisi, dan tetapkan panduan pembaruan model.
+- Tambahkan adaptor penjelasan LLM opsional hanya setelah temuan deterministik dan model anomali bermanfaat. Pertahankan dukungan offline dan cegah adaptor mengubah hasil aturan.
 
 ### Kualitas rilis
 
