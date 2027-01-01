@@ -1,6 +1,6 @@
 import json, tempfile, unittest
 from pathlib import Path
-from trace_iot.ai_model import load_model, save_model, score_events, train_model
+from trace_iot.ai_model import evaluate_model, load_model, model_snapshot, save_model, score_events, train_model, validate_model
 from trace_iot.core import analyze, collect_inputs, load_manifest
 from trace_iot.storage import read_incident, replay, save_incident, verify
 
@@ -38,6 +38,43 @@ class CoreTests(unittest.TestCase):
             saved=save_incident(result,Path(d))
             replayed=replay(saved["incident_id"],Path(d))
         self.assertEqual(replayed["ai_model"]["sensors"],result["ai_model"]["sensors"])
+
+    def test_ai_model_evaluation_reports_metrics_and_unscored_sensors(self):
+        values=[1000,1002,998,1001,999,1003,997,1000]
+        baseline=[{"event_id":f"B-{i}","component_id":"node-01","attributes":{"sensor_id":"soil-01","value":v}} for i,v in enumerate(values)]
+        model=train_model(baseline,training_inputs=[{"sha256":"a"*64,"parsed":8}])
+        evaluation_events=[]
+        for event_id, sensor, value, label in [
+            ("E1","soil-01",1000,"normal"),
+            ("E2","soil-01",1100,"normal"),
+            ("E3","soil-01",1100,"anomaly"),
+            ("E4","soil-01",1001,"anomaly"),
+            ("E5","unknown-sensor",12,"anomaly"),
+        ]:
+            evaluation_events.append({"event_id":event_id,"component_id":"node-01","attributes":{"sensor_id":sensor,"value":value,"label":label}})
+        result=evaluate_model(model,evaluation_events)
+        self.assertEqual(result["overall"]["true_positive"],1)
+        self.assertEqual(result["overall"]["false_positive"],1)
+        self.assertEqual(result["overall"]["true_negative"],1)
+        self.assertEqual(result["overall"]["false_negative"],1)
+        self.assertEqual(result["overall"]["unscored"],1)
+        self.assertEqual(result["overall"]["metrics"]["f1"],0.5)
+        self.assertEqual(model["training_inputs"],[{"sha256":"a"*64,"parsed":8}])
+
+    def test_ai_model_evaluation_rejects_unknown_labels(self):
+        baseline=[{"event_id":f"B-{i}","component_id":"sensor-1","attributes":{"value":float(i)}} for i in range(8)]
+        model=train_model(baseline)
+        with self.assertRaisesRegex(ValueError,"must be 'normal' or 'anomaly'"):
+            evaluate_model(model,[{"event_id":"E1","component_id":"sensor-1","attributes":{"value":1,"label":"maybe"}}])
+
+    def test_model_snapshot_keeps_legacy_artifacts_replayable(self):
+        baseline=[{"event_id":f"B-{i}","component_id":"sensor-1","attributes":{"value":float(i)}} for i in range(8)]
+        model=train_model(baseline)
+        model.pop("trained_at")
+        model.pop("training_inputs")
+        snapshot=model_snapshot(model)
+        validate_model(snapshot)
+        self.assertNotIn("trained_at",snapshot)
 
     def test_verify_compares_each_sensor_for_same_rule(self):
         before={"findings":[

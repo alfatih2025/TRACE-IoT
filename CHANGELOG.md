@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Menambahkan baseline anomali robust lokal per sensor dengan perintah `train-model` dan opsi `analyze --model`.
+- Menambahkan `evaluate-model` untuk menghitung metrik klasifikasi dari telemetri berlabel per sensor dan agregat.
+- Menyimpan waktu pelatihan serta hash dan jumlah record input pada metadata artefak model.
 - Menyertakan hasil AI sebagai temuan berbasis bukti dan mempertahankan artefak model saat insiden diputar ulang.
 - Memperbaiki perbandingan verifikasi agar temuan dengan rule yang sama tetap dibandingkan per sensor; memperketat validasi model dan manifest.
 - Mendokumentasikan kebutuhan baseline sehat, ambang, dan batasan inferensi.

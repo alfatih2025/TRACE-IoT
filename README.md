@@ -63,6 +63,8 @@ trace-iot init [--path PATH]
 trace-iot validate MANIFEST
 trace-iot train-model --input PATH [PATH ...] [--project MANIFEST]
                        [--output PATH] [--min-samples N] [--threshold N]
+trace-iot evaluate-model --model PATH --input PATH [PATH ...]
+                          [--project MANIFEST] [--label-column NAME] [--output PATH]
 trace-iot analyze --input PATH [PATH ...] [--project MANIFEST]
                     [--format markdown|json] [--output PATH] [--save]
                     [--model PATH]
@@ -83,9 +85,14 @@ trace-iot train-model --project trace-iot.yaml --input ./data/normal --output ./
 
 # Terapkan baseline ke bukti baru.
 trace-iot analyze --project trace-iot.yaml --input ./data/incident --model ./models/normal.json --format markdown
+
+# Evaluasi model dengan data terpisah yang memiliki kolom label normal/anomaly.
+trace-iot evaluate-model --model ./models/normal.json --input ./data/labeled-test.csv --label-column label --output ./evaluation.json
 ```
 
-Model memakai median dan skala MAD (dengan IQR sebagai fallback) untuk menghitung skor robust. Ambang bawaan adalah 3.5. Temuan `ai.telemetry_anomaly` menyertakan sensor, versi model, jumlah sampel, skor maksimum, dan ID peristiwa terkait. `train-model` tidak menyimpan rekaman mentah di artefak model. Model hanya bisa menilai sensor yang ada di baseline; skala dan ambang perlu dievaluasi dengan data proyek. Skor anomali menunjukkan pembacaan yang perlu ditinjau, bukan bukti kerusakan. Fitur ini berjalan di host Python dan belum melakukan inferensi di microcontroller.
+Model memakai median dan skala MAD (dengan IQR sebagai fallback) untuk menghitung skor robust. Ambang bawaan adalah 3.5. Temuan `ai.telemetry_anomaly` menyertakan sensor, versi model, jumlah sampel, skor maksimum, dan ID peristiwa terkait. Artefak model menyimpan waktu pelatihan dan hash input, tanpa merekam data mentah. Model hanya bisa menilai sensor yang ada di baseline; skala dan ambang perlu dievaluasi dengan data proyek. Skor anomali menunjukkan pembacaan yang perlu ditinjau, bukan bukti kerusakan. Fitur ini berjalan di host Python dan belum melakukan inferensi di microcontroller.
+
+`evaluate-model` membutuhkan label `normal` atau `anomaly` pada tiap record yang diuji. Hasil JSON memuat precision, recall, F1, false-positive rate, accuracy, confusion counts agregat dan per sensor. Sensor yang tidak dikenal model atau record tanpa nilai numerik dihitung sebagai `unscored`, bukan dianggap prediksi normal. Gunakan data evaluasi yang tidak dipakai untuk melatih baseline. Lihat [panduan evaluasi model](docs/model-evaluation.md).
 
 Perintah `analyze` memerlukan setidaknya satu `--input`. Manifest proyek bersifat opsional. Tanpa manifest, rentang dan interval khusus proyek tidak diketahui sehingga aturan yang memerlukan nilai tersebut bisa berstatus `inconclusive`. Opsi `--output` menulis laporan ke berkas. Opsi `--save` menyimpan bundel insiden di `.trace-iot/incidents/`. Perintah `replay` membuat insiden baru dan mempertahankan insiden sebelumnya. Perintah `verify` menulis JSON ke standard output kecuali opsi `--output` digunakan.
 

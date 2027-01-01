@@ -22,6 +22,7 @@
 - Hasil aturan memuat status, aturan/versi, parameter, ID bukti, dan batasan. Hubungan antarkomponen yang dikonfigurasi juga menghasilkan korelasi berdasarkan ID yang sama persis, kecocokan perkiraan dalam jendela timestamp, atau hasil yang secara eksplisit menyatakan bukti tidak cukup/tidak cocok.
 - Laporan dapat dibuat dalam Markdown untuk dibaca orang atau JSON untuk tool. Laporan memuat ringkasan parsing, temuan, indeks bukti, hipotesis jika didukung bukti, batasan, dan pemeriksaan lanjutan.
 - Model anomali baseline robust opsional dapat dilatih dari data sehat dan digunakan pada analisis berikutnya. Artefak menyimpan statistik per sensor, tanpa rekaman mentah.
+- `evaluate-model` menghitung confusion counts, precision, recall, F1, false-positive rate, dan accuracy agregat maupun per sensor dari record berlabel.
 
 ### Insiden, verifikasi, dan alur agent
 
@@ -63,7 +64,8 @@ trace-iot verify --before INC-... --after INC-...
 
 - Tambahkan impor langsung serial dan MQTT yang hanya-baca dan harus diaktifkan secara eksplisit, dengan perilaku izin lokal serta penanganan data yang jelas.
 - Pertimbangkan REST API dan dashboard lokal setelah alur CLI offline terbukti berguna.
-- Evaluasi model baseline anomali dengan data IoT berlabel, ukur false positive per sensor/kondisi, dan tetapkan panduan pembaruan model.
+- Kumpulkan dataset evaluasi IoT yang representatif dan gunakan `evaluate-model` untuk mengukur false positive per sensor serta kondisi operasi.
+- Tetapkan panduan versi, pembaruan, dan deteksi pergeseran baseline setelah data lapangan tersedia.
 - Tambahkan adaptor penjelasan LLM opsional hanya setelah temuan deterministik dan model anomali bermanfaat. Pertahankan dukungan offline dan cegah adaptor mengubah hasil aturan.
 
 ### Kualitas rilis
