@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 import yaml
 from . import __version__, RULESET_VERSION
+from .ai_model import score_events, validate_model
 
 SEVERITIES = {"info", "warning", "error", "critical", "unknown"}
 TIMESTAMP_RE = re.compile(r"(?P<ts>\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?)")
@@ -138,7 +139,7 @@ def collect_inputs(inputs: list[str], timezone_name: str|None=None) -> tuple[lis
         except ValueError as e: summaries.append({"file":str(p),"parsed":0,"skipped":0,"malformed":1}); warnings.append(str(e))
     return all_events,summaries,warnings
 
-def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warnings: list[str], config: dict|None=None) -> dict:
+def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warnings: list[str], config: dict|None=None, ai_model: dict|None=None) -> dict:
     config=config or {}; findings=[]; checks=[]; project=(manifest or {}).get("project",{}); telemetry=(manifest or {}).get("telemetry",{}); components=(manifest or {}).get("components",[])
     def add(rule,status,title,summary,severity,refs,params,limitations):
         fid=f"F-{len(findings)+1:04d}"; component=params.get("component_id",params.get("sensor")); finding={"finding_id":fid,"rule_id":rule,"rule_version":"1.0.0","status":status,"severity":severity,"title":title,"summary":summary,"component_ids":[component] if component else [],"evidence_refs":refs,"parameters":params,"limitations":limitations}; findings.append(finding)
@@ -242,10 +243,17 @@ def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warning
             elif not ltimed or not rtimed: state="insufficient_evidence"; method="none"
             else: state="unmatched"; method="timestamp_window_no_pair"
         correlations.append({"from_component":link.get("from"),"to_component":link.get("to"),"link_kind":link.get("kind"),"status":state,"method":method,"matches":shared,"evidence_refs":[e["event_id"] for e in left+right]})
+    if ai_model is not None:
+        validate_model(ai_model)
+        for model_finding in score_events(ai_model, events):
+            finding_id=f"F-{len(findings)+1:04d}"
+            finding={"finding_id":finding_id,"rule_version":ai_model.get("model_version","unknown"),**model_finding}
+            findings.append(finding)
+            checks.append({"rule_id":finding["rule_id"],"status":finding["status"],"finding_id":finding_id,"parameters":finding["parameters"]})
     status="failed" if any(f["status"]=="failed" for f in findings) else "inconclusive" if not events or any(f["status"]=="inconclusive" for f in findings) else "passed"
     hypotheses=[]
     if errors: hypotheses.append({"hypothesis_id":"H-0001","statement":"Device-to-broker publishing may be interrupted.","affected_layer":"device_to_broker","confidence_label":"moderate","confidence_explanation":"A publish failure appears in supplied logs; broker receipt evidence is needed to establish impact.","supporting_finding_ids":[f["finding_id"] for f in findings if f["rule_id"]=="mqtt.publish_failure_seen"],"contradicting_finding_ids":[],"missing_evidence":["Broker receipt records correlated by message ID and time."],"next_checks":["Compare device publish records with broker receipt logs for the same capture window."]})
-    return {"schema_version":"1.0","project":project.get("name","unknown"),"incident_id":None,"analysis_status":status,"analysis_scope":"offline evidence analysis","engine_version":__version__,"ruleset_version":RULESET_VERSION,"created_at":datetime.now(timezone.utc).isoformat(),"manifest":redact(manifest) if manifest else None,"analysis_config":redact(config),"inputs":inputs,"parse_warnings":warnings,"findings":findings,"checks":checks,"correlations":correlations,"hypotheses":hypotheses,"missing_evidence":["Physical measurements and unsupplied downstream logs are not available to this analysis."],"next_checks":["Review each finding's evidence references and limitations.","Capture comparable device, broker, and backend evidence if cross-layer correlation is needed."],"evidence":events,"redaction":{"enabled":True,"policy":"credential-like values redacted in imported fields and reports"}}
+    return {"schema_version":"1.0","project":project.get("name","unknown"),"incident_id":None,"analysis_status":status,"analysis_scope":"offline evidence analysis","engine_version":__version__,"ruleset_version":RULESET_VERSION,"created_at":datetime.now(timezone.utc).isoformat(),"manifest":redact(manifest) if manifest else None,"analysis_config":redact(config),"ai_model":redact(ai_model) if ai_model else None,"inputs":inputs,"parse_warnings":warnings,"findings":findings,"checks":checks,"correlations":correlations,"hypotheses":hypotheses,"missing_evidence":["Physical measurements and unsupplied downstream logs are not available to this analysis."],"next_checks":["Review each finding's evidence references and limitations.","Capture comparable device, broker, and backend evidence if cross-layer correlation is needed."],"evidence":events,"redaction":{"enabled":True,"policy":"credential-like values redacted in imported fields and reports"}}
 
 def markdown_report(result: dict) -> str:
     out=[f"# TRACE-IoT Diagnostic Report — {result.get('incident_id') or 'unsaved'}","",f"- Project: {result.get('project','unknown')}",f"- Status: **{result.get('analysis_status','unknown')}**",f"- Scope: {result.get('analysis_scope','unknown')}",f"- Engine/ruleset: {result.get('engine_version')} / {result.get('ruleset_version')}","","## Input summary"]
