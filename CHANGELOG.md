@@ -4,6 +4,7 @@
 
 - Menambahkan baseline anomali robust lokal per sensor dengan perintah `train-model` dan opsi `analyze --model`.
 - Menyertakan hasil AI sebagai temuan berbasis bukti dan mempertahankan artefak model saat insiden diputar ulang.
+- Memperbaiki perbandingan verifikasi agar temuan dengan rule yang sama tetap dibandingkan per sensor; memperketat validasi model dan manifest.
 - Mendokumentasikan kebutuhan baseline sehat, ambang, dan batasan inferensi.
 
 ## 0.1.0: MVP CLI awal

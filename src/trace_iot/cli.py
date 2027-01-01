@@ -46,6 +46,8 @@ def main(argv: list[str]|None=None) -> int:
             model=train_model(events,args.min_samples,args.threshold)
             save_model(model,output)
             print(f"Trained {model['model_type']} for {len(model['sensors'])} sensor(s): {output}")
+            for sensor in model.get("excluded_sensors",[]):
+                print(f"warning: excluded sensor without enough baseline samples: {sensor}",file=sys.stderr)
             for warning in warnings: print(f"warning: {warning}",file=sys.stderr)
             return 0
         if args.command=="analyze":
