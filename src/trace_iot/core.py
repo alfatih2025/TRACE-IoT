@@ -1,16 +1,21 @@
 """Core parsing, manifest validation, deterministic analysis, and reports."""
 from __future__ import annotations
-import csv, hashlib, json, re
+import csv, hashlib, json, math, re
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 import yaml
 from . import __version__, RULESET_VERSION
-from .ai_model import score_events, validate_model
+from .ai_model import AI_RULE_VERSION, model_snapshot, score_events, validate_model
 
 SEVERITIES = {"info", "warning", "error", "critical", "unknown"}
 TIMESTAMP_RE = re.compile(r"(?P<ts>\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d)?)")
 SECRET_RE = re.compile(r"(?i)\b(password|passwd|token|secret|api[_-]?key|authorization)\b([\s\"']*[:=][\s\"']*)([^\s,;\"']+)")
+
+def _finite_number(value: Any) -> bool:
+    if isinstance(value,bool) or not isinstance(value,(int,float)): return False
+    try: return math.isfinite(float(value))
+    except (OverflowError,ValueError): return False
 
 def redact(value: Any) -> Any:
     if isinstance(value, str): return SECRET_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}[REDACTED]", value)
@@ -26,30 +31,35 @@ def load_manifest(path: str | Path) -> dict:
     if not isinstance(data, dict): raise ValueError("Manifest root must be a mapping")
     errors=[]
     if str(data.get("schema_version", "")) != "1.0": errors.append("schema_version must be '1.0'")
-    if not isinstance(data.get("project"), dict) or not data["project"].get("name"): errors.append("project.name is required")
+    if not isinstance(data.get("project"), dict) or not isinstance(data["project"].get("name"), str) or not data["project"].get("name", "").strip(): errors.append("project.name must be a non-empty string")
     elif data["project"].get("timezone"):
         try:
             from zoneinfo import ZoneInfo
+            if not isinstance(data["project"]["timezone"], str): raise TypeError
             ZoneInfo(data["project"]["timezone"])
         except Exception: errors.append(f"project.timezone is not a recognized IANA timezone: {data['project']['timezone']}")
     for key in ("components", "links"):
         if key in data and not isinstance(data[key], list): errors.append(f"{key} must be a list")
     ids=set()
-    for i,c in enumerate(data.get("components", [])):
-        if not isinstance(c,dict) or not c.get("id") or not c.get("type"): errors.append(f"components[{i}] requires id and type"); continue
+    component_list=data.get("components", []) if isinstance(data.get("components", []), list) else []
+    for i,c in enumerate(component_list):
+        if not isinstance(c,dict) or not isinstance(c.get("id"),str) or not c.get("id") or not isinstance(c.get("type"),str) or not c.get("type"): errors.append(f"components[{i}] requires non-empty string id and type"); continue
         if c["id"] in ids: errors.append(f"components[{i}].id duplicates {c['id']}")
         ids.add(c["id"])
         r=c.get("expected_range")
-        if r is not None and (not isinstance(r,dict) or not isinstance(r.get("min"),(int,float)) or not isinstance(r.get("max"),(int,float)) or r["min"]>r["max"]): errors.append(f"components[{i}].expected_range needs numeric min <= max")
-    for i,link in enumerate(data.get("links", [])):
-        if not isinstance(link,dict) or not all(link.get(k) for k in ("from","to","kind")): errors.append(f"links[{i}] requires from, to, and kind"); continue
+        if r is not None and (not isinstance(r,dict) or not _finite_number(r.get("min")) or not _finite_number(r.get("max")) or r["min"]>r["max"]): errors.append(f"components[{i}].expected_range needs numeric min <= max")
+    link_list=data.get("links", []) if isinstance(data.get("links", []), list) else []
+    for i,link in enumerate(link_list):
+        if not isinstance(link,dict) or any(not isinstance(link.get(k),str) or not link.get(k) for k in ("from","to","kind")): errors.append(f"links[{i}] requires non-empty string from, to, and kind"); continue
         for endpoint in ("from","to"):
-            if link[endpoint] not in ids: errors.append(f"links[{i}].{endpoint} references unknown component {link[endpoint]!r}")
+            if not isinstance(link[endpoint],str) or link[endpoint] not in ids: errors.append(f"links[{i}].{endpoint} references unknown component {link[endpoint]!r}")
     telemetry=data.get("telemetry",{})
     if not isinstance(telemetry,dict): errors.append("telemetry must be a mapping")
-    elif "expected_interval_seconds" in telemetry and (not isinstance(telemetry["expected_interval_seconds"],(int,float)) or telemetry["expected_interval_seconds"]<=0): errors.append("telemetry.expected_interval_seconds must be a positive number")
-    elif isinstance(telemetry,dict) and "tolerance_seconds" in telemetry and (not isinstance(telemetry["tolerance_seconds"],(int,float)) or telemetry["tolerance_seconds"]<0): errors.append("telemetry.tolerance_seconds must be a non-negative number")
-    if isinstance(telemetry,dict) and "max_rate_of_change" in telemetry and (not isinstance(telemetry["max_rate_of_change"],(int,float)) or telemetry["max_rate_of_change"]<=0): errors.append("telemetry.max_rate_of_change must be a positive number")
+    else:
+        if "expected_interval_seconds" in telemetry and (not _finite_number(telemetry["expected_interval_seconds"]) or telemetry["expected_interval_seconds"]<=0): errors.append("telemetry.expected_interval_seconds must be a positive number")
+        if "tolerance_seconds" in telemetry and (not _finite_number(telemetry["tolerance_seconds"]) or telemetry["tolerance_seconds"]<0): errors.append("telemetry.tolerance_seconds must be a non-negative number")
+        if "max_rate_of_change" in telemetry and (not _finite_number(telemetry["max_rate_of_change"]) or telemetry["max_rate_of_change"]<=0): errors.append("telemetry.max_rate_of_change must be a positive number")
+        if "required_fields" in telemetry and (not isinstance(telemetry["required_fields"],list) or any(not isinstance(field,str) or not field for field in telemetry["required_fields"])): errors.append("telemetry.required_fields must be a list of non-empty strings")
     if errors: raise ValueError("Manifest validation failed:\n- " + "\n- ".join(errors))
     data.setdefault("components",[]); data.setdefault("links",[]); data.setdefault("telemetry",{})
     return data
@@ -168,9 +178,7 @@ def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warning
             bad=[]
             for e in matched:
                 val=next((e["attributes"].get(k) for k in ("value","reading","measurement") if k in e["attributes"]),None)
-                try:
-                    if float(val)<r["min"] or float(val)>r["max"]: bad.append(e)
-                except (TypeError,ValueError): pass
+                if _finite_number(val) and (val<r["min"] or val>r["max"]): bad.append(e)
             add("telemetry.value_out_of_range","failed" if bad else "passed" if matched else "inconclusive",f"Value range: {c['id']}",f"{len(bad)} of {len(matched)} readings fall outside [{r['min']}, {r['max']}].","warning" if bad else "info",[e["event_id"] for e in bad or matched],{"minimum":r["min"],"maximum":r["max"],"component_id":c["id"]},["Configured range is project-specific and does not establish sensor failure."])
         groups={}
         for e in samples: groups.setdefault(e["attributes"].get("sensor_id") or e.get("component_id") or "unknown",[]).append(e)
@@ -178,7 +186,7 @@ def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warning
             vv=[next((e["attributes"].get(k) for k in ("value","reading","measurement") if k in e["attributes"]),None) for e in vals]
             threshold=int(config.get("constant_min_samples",5)); same=len(vv)>=threshold and len({str(x) for x in vv})==1
             add("telemetry.constant_value","failed" if same else "passed" if len(vv)>=threshold else "inconclusive",f"Constant telemetry: {sensor}",f"{len(vv)} samples; constant-value threshold is {threshold}.","warning" if same else "info",[e["event_id"] for e in vals],{"minimum_samples":threshold,"sensor":sensor},["A stable reading can be valid; this check does not prove a stuck sensor."])
-            invalid=[e for e in vals if not isinstance(next((e["attributes"].get(k) for k in ("value","reading","measurement") if k in e["attributes"]),None),(int,float))]
+            invalid=[e for e in vals if not _finite_number(next((e["attributes"].get(k) for k in ("value","reading","measurement") if k in e["attributes"]),None))]
             add("telemetry.invalid_value","failed" if invalid else "passed",f"Invalid telemetry values: {sensor}",f"{len(invalid)} sample(s) are missing or non-numeric.","warning" if invalid else "info",[e["event_id"] for e in invalid],{"sensor":sensor},["Numeric strings are currently treated as invalid values."])
             expected=telemetry.get("expected_interval_seconds")
             ts_events=sorted((e for e in vals if e["timestamp"]),key=lambda e:datetime.fromisoformat(e["timestamp"]))
@@ -197,7 +205,7 @@ def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warning
                 timed_values=[]
                 for e in vals:
                     value=next((e["attributes"].get(k) for k in ("value","reading","measurement") if k in e["attributes"]),None)
-                    if e.get("timestamp") and isinstance(value,(int,float)): timed_values.append((datetime.fromisoformat(e["timestamp"]),value,e))
+                    if e.get("timestamp") and _finite_number(value): timed_values.append((datetime.fromisoformat(e["timestamp"]),float(value),e))
                 timed_values.sort(key=lambda x:x[0]); jumps=[]
                 for previous,current in zip(timed_values,timed_values[1:]):
                     elapsed=(current[0]-previous[0]).total_seconds()
@@ -247,13 +255,13 @@ def analyze(manifest: dict|None, events: list[dict], inputs: list[dict], warning
         validate_model(ai_model)
         for model_finding in score_events(ai_model, events):
             finding_id=f"F-{len(findings)+1:04d}"
-            finding={"finding_id":finding_id,"rule_version":ai_model.get("model_version","unknown"),**model_finding}
+            finding={"finding_id":finding_id,"rule_version":AI_RULE_VERSION,**model_finding}
             findings.append(finding)
             checks.append({"rule_id":finding["rule_id"],"status":finding["status"],"finding_id":finding_id,"parameters":finding["parameters"]})
     status="failed" if any(f["status"]=="failed" for f in findings) else "inconclusive" if not events or any(f["status"]=="inconclusive" for f in findings) else "passed"
     hypotheses=[]
     if errors: hypotheses.append({"hypothesis_id":"H-0001","statement":"Device-to-broker publishing may be interrupted.","affected_layer":"device_to_broker","confidence_label":"moderate","confidence_explanation":"A publish failure appears in supplied logs; broker receipt evidence is needed to establish impact.","supporting_finding_ids":[f["finding_id"] for f in findings if f["rule_id"]=="mqtt.publish_failure_seen"],"contradicting_finding_ids":[],"missing_evidence":["Broker receipt records correlated by message ID and time."],"next_checks":["Compare device publish records with broker receipt logs for the same capture window."]})
-    return {"schema_version":"1.0","project":project.get("name","unknown"),"incident_id":None,"analysis_status":status,"analysis_scope":"offline evidence analysis","engine_version":__version__,"ruleset_version":RULESET_VERSION,"created_at":datetime.now(timezone.utc).isoformat(),"manifest":redact(manifest) if manifest else None,"analysis_config":redact(config),"ai_model":redact(ai_model) if ai_model else None,"inputs":inputs,"parse_warnings":warnings,"findings":findings,"checks":checks,"correlations":correlations,"hypotheses":hypotheses,"missing_evidence":["Physical measurements and unsupplied downstream logs are not available to this analysis."],"next_checks":["Review each finding's evidence references and limitations.","Capture comparable device, broker, and backend evidence if cross-layer correlation is needed."],"evidence":events,"redaction":{"enabled":True,"policy":"credential-like values redacted in imported fields and reports"}}
+    return {"schema_version":"1.0","project":project.get("name","unknown"),"incident_id":None,"analysis_status":status,"analysis_scope":"offline evidence analysis","engine_version":__version__,"ruleset_version":RULESET_VERSION,"created_at":datetime.now(timezone.utc).isoformat(),"manifest":redact(manifest) if manifest else None,"analysis_config":redact(config),"ai_model":model_snapshot(ai_model) if ai_model else None,"inputs":inputs,"parse_warnings":warnings,"findings":findings,"checks":checks,"correlations":correlations,"hypotheses":hypotheses,"missing_evidence":["Physical measurements and unsupplied downstream logs are not available to this analysis."],"next_checks":["Review each finding's evidence references and limitations.","Capture comparable device, broker, and backend evidence if cross-layer correlation is needed."],"evidence":events,"redaction":{"enabled":True,"policy":"credential-like values redacted in imported fields and reports"}}
 
 def markdown_report(result: dict) -> str:
     out=[f"# TRACE-IoT Diagnostic Report — {result.get('incident_id') or 'unsaved'}","",f"- Project: {result.get('project','unknown')}",f"- Status: **{result.get('analysis_status','unknown')}**",f"- Scope: {result.get('analysis_scope','unknown')}",f"- Engine/ruleset: {result.get('engine_version')} / {result.get('ruleset_version')}","","## Input summary"]

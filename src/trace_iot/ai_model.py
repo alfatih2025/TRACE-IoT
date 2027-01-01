@@ -9,7 +9,17 @@ from typing import Any
 
 MODEL_VERSION = "0.1.0"
 MODEL_TYPE = "trace_robust_baseline"
+AI_RULE_VERSION = "1.0.0"
 VALUE_KEYS = ("value", "reading", "measurement")
+
+
+def _finite_number(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(float(value))
+    except (OverflowError, ValueError):
+        return False
 
 
 def _value(event: dict[str, Any]) -> float | None:
@@ -17,8 +27,13 @@ def _value(event: dict[str, Any]) -> float | None:
         raw = event.get("attributes", {}).get(key)
         if isinstance(raw, bool):
             continue
-        if isinstance(raw, (int, float)) and math.isfinite(float(raw)):
-            return float(raw)
+        if isinstance(raw, (int, float)):
+            try:
+                value = float(raw)
+            except (OverflowError, ValueError):
+                continue
+            if math.isfinite(value):
+                return value
     return None
 
 
@@ -41,9 +56,9 @@ def _quantile(values: list[float], fraction: float) -> float:
 
 def train_model(events: list[dict[str, Any]], min_samples: int = 8, threshold: float = 3.5) -> dict[str, Any]:
     """Fit robust per-sensor normal baselines from known-healthy readings."""
-    if min_samples < 3:
+    if isinstance(min_samples, bool) or not isinstance(min_samples, int) or min_samples < 3:
         raise ValueError("min_samples must be at least 3")
-    if not math.isfinite(threshold) or threshold <= 0:
+    if not _finite_number(threshold) or threshold <= 0:
         raise ValueError("threshold must be a positive finite number")
 
     groups: dict[str, list[float]] = {}
@@ -79,14 +94,17 @@ def train_model(events: list[dict[str, Any]], min_samples: int = 8, threshold: f
     if not sensors:
         details = ", ".join(too_small) if too_small else "no numeric telemetry values"
         raise ValueError(f"No sensor has enough numeric baseline samples: {details}")
-    return {
+    model = {
         "schema_version": "1.0",
         "model_type": MODEL_TYPE,
         "model_version": MODEL_VERSION,
         "threshold": float(threshold),
         "minimum_training_samples": min_samples,
         "sensors": sensors,
+        "excluded_sensors": too_small,
     }
+    validate_model(model)
+    return model
 
 
 def load_model(path: str | Path) -> dict[str, Any]:
@@ -100,7 +118,9 @@ def load_model(path: str | Path) -> dict[str, Any]:
 
 def save_model(model: dict[str, Any], path: str | Path) -> None:
     validate_model(model)
-    Path(path).write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    destination = Path(path)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def validate_model(model: Any) -> None:
@@ -108,18 +128,47 @@ def validate_model(model: Any) -> None:
         raise ValueError("Unsupported or invalid AI model schema")
     if model.get("model_type") != MODEL_TYPE or not isinstance(model.get("sensors"), dict):
         raise ValueError("Unsupported or invalid AI model type")
+    if not isinstance(model.get("model_version"), str) or not model["model_version"]:
+        raise ValueError("AI model version is missing or invalid")
+    minimum = model.get("minimum_training_samples")
+    if isinstance(minimum, bool) or not isinstance(minimum, int) or minimum < 3:
+        raise ValueError("AI model minimum_training_samples must be an integer of at least 3")
+    if not model["sensors"]:
+        raise ValueError("AI model must contain at least one sensor baseline")
+    excluded=model.get("excluded_sensors", [])
+    if not isinstance(excluded,list) or any(not isinstance(sensor,str) for sensor in excluded):
+        raise ValueError("AI model excluded_sensors must be a list of strings")
     threshold = model.get("threshold")
-    if isinstance(threshold, bool) or not isinstance(threshold, (int, float)) or not math.isfinite(threshold) or threshold <= 0:
+    if not _finite_number(threshold) or threshold <= 0:
         raise ValueError("AI model threshold must be a positive finite number")
     for sensor, baseline in model["sensors"].items():
-        if not isinstance(sensor, str) or not isinstance(baseline, dict):
+        if not isinstance(sensor, str) or not sensor or not isinstance(baseline, dict):
             raise ValueError("AI model sensor baselines are invalid")
-        for key in ("median", "scale"):
+        samples = baseline.get("samples")
+        if isinstance(samples, bool) or not isinstance(samples, int) or samples < minimum:
+            raise ValueError(f"AI model baseline {sensor!r} has invalid sample count")
+        for key in ("median", "mad", "q1", "q3", "scale", "minimum", "maximum"):
             value = baseline.get(key)
-            if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            if not _finite_number(value):
                 raise ValueError(f"AI model baseline {sensor!r} has invalid {key}")
-        if baseline["scale"] < 0:
-            raise ValueError(f"AI model baseline {sensor!r} has negative scale")
+        if (baseline["scale"] < 0 or baseline["mad"] < 0 or
+                not baseline["minimum"] <= baseline["q1"] <= baseline["median"] <= baseline["q3"] <= baseline["maximum"]):
+            raise ValueError(f"AI model baseline {sensor!r} has inconsistent statistics")
+
+
+def model_snapshot(model: dict[str, Any]) -> dict[str, Any]:
+    """Return only supported model fields for reproducible incident storage."""
+    validate_model(model)
+    baseline_keys = ("samples", "median", "mad", "q1", "q3", "scale", "minimum", "maximum")
+    return {
+        "schema_version": model["schema_version"],
+        "model_type": model["model_type"],
+        "model_version": model["model_version"],
+        "threshold": model["threshold"],
+        "minimum_training_samples": model["minimum_training_samples"],
+        "sensors": {sensor: {key: baseline[key] for key in baseline_keys} for sensor, baseline in model["sensors"].items()},
+        "excluded_sensors": list(model.get("excluded_sensors", [])),
+    }
 
 
 def score_events(model: dict[str, Any], events: list[dict[str, Any]]) -> list[dict[str, Any]]:

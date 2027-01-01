@@ -23,12 +23,25 @@ def replay(incident_id: str, root: Path|None=None) -> dict:
     result=analyze(old.get("manifest"),old.get("evidence",[]),old.get("inputs",[]),old.get("parse_warnings",[]),old.get("analysis_config",{}),old.get("ai_model"))
     result["replayed_from"]=old["incident_id"]
     return save_incident(result,root)
+
+def _finding_key(finding: dict) -> tuple[str, tuple[str, ...]]:
+    rule_id=str(finding.get("rule_id","unknown"))
+    components=finding.get("component_ids") or []
+    if not components:
+        params=finding.get("parameters") or {}
+        component=params.get("component_id") or params.get("sensor")
+        components=[component] if component else []
+    return rule_id,tuple(sorted(str(component) for component in components))
+
 def verify(before: dict, after: dict) -> dict:
-    b={x["rule_id"]:x["status"] for x in before.get("findings",[])}; a={x["rule_id"]:x["status"] for x in after.get("findings",[])}
+    b={_finding_key(x):x["status"] for x in before.get("findings",[])}; a={_finding_key(x):x["status"] for x in after.get("findings",[])}
     checks=[]
-    for rule in sorted(set(b)|set(a)):
-        bs=b.get(rule,"not_run"); ass=a.get(rule,"not_run")
+    for key in sorted(set(b)|set(a)):
+        rule,components=key
+        bs=b.get(key,"not_run"); ass=a.get(key,"not_run")
         state="resolved" if bs=="failed" and ass=="passed" else "persistent" if bs=="failed" and ass=="failed" else "new" if bs!="failed" and ass=="failed" else "inconclusive" if ass=="inconclusive" or bs=="not_run" or ass=="not_run" else "passed"
-        checks.append({"rule_id":rule,"baseline_status":bs,"after_status":ass,"status":state})
+        check={"rule_id":rule,"baseline_status":bs,"after_status":ass,"status":state}
+        if components: check["component_ids"]=list(components)
+        checks.append(check)
     status="failed" if any(c["status"] in {"persistent","new"} for c in checks) else "inconclusive" if any(c["status"]=="inconclusive" for c in checks) else "passed"
     return {"verification_id":"V-"+datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),"baseline_incident_id":before.get("incident_id"),"after_incident_id":after.get("incident_id"),"status":status,"checks":checks,"limitations":["Verification compares enabled rule outcomes; it does not prove physical repair or unobserved behavior."]}
